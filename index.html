@@ -1738,6 +1738,7 @@
         zoomControl: true,
         attributionControl: true
       });
+      map.attributionControl.setPrefix(false);
 
       const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
