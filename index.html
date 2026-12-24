@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <meta name="description" content="Интерактивный мобильный путеводитель-карта по Нячангу для двоих от отеля King Town Grand Hotel & Wedding Center 4*" />
+  <title>Нячанг для двоих — Карта-путеводитель от King Town Grand</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-solid: #FFFFFF;
+      --surface-soft: #F3EFE9;
+      --ink: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+      --border: rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.14);
+      --shadow-lg: 0 -10px 40px rgba(15, 23, 42, 0.16);
+
+      --hotel-gold: #D97706;
+      --hotel-gold-light: #FEF3C7;
+      --cat-beaches: #0D9488;
+      --cat-food: #EA580C;
+      --cat-spa: #8B5CF6;
+      --cat-sights: #2563EB;
+      --cat-romance: #E11D48;
+      --visited-green: #16A34A;
+
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fullscreen Map */
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #DFEEF5;
+    }
+
+    .leaflet-tile-pane {
+      filter: saturate(0.84) brightness(1.04) contrast(0.96);
+    }
+
+    /* Hide default leaflet zoom controls on mobile for cleaner thumb UX, move attribution unobtrusively */
+    .leaflet-control-zoom {
+      display: none;
+    }
+    .leaflet-control-attribution {
+      font-size: 9px !important;
+      background: rgba(255,255,255,0.68) !important;
+      backdrop-filter: blur(4px);
+      border-top-left-radius: 8px;
+      padding: 1px 6px !important;
+      color: #64748B !important;
+    }
+
+    /* Top Overlay HUD */
+    .top-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 500;
+      padding: calc(10px + var(--safe-top)) 12px 0 12px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.8);
+      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-md);
+      padding: 8px 10px 8px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0D9488 0%, #0284C7 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(13, 148, 136, 0.28);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ECFDF5;
+      color: #15803D;
+      border: 1px solid rgba(22, 163, 74, 0.18);
+      border-radius: var(--radius-pill);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .progress-pill:active {
+      transform: scale(0.95);
+    }
+    .progress-pill.bump {
+      animation: pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .tips-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFFBEB;
+      color: #B45309;
+      border: 1px solid rgba(217, 119, 6, 0.22);
+      border-radius: var(--radius-pill);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .tips-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Filter Chips Strip */
+    .filter-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 2px 6px 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255,255,255,0.85);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .chip:active {
+      transform: scale(0.95);
+    }
+    .chip .chip-count {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.65;
+    }
+    .chip.active {
+      color: #FFFFFF;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+    }
+    .chip.active .chip-count {
+      opacity: 0.9;
+    }
+    .chip[data-cat="all"].active { background: #0F172A; }
+    .chip[data-cat="beaches"].active { background: var(--cat-beaches); }
+    .chip[data-cat="food"].active { background: var(--cat-food); }
+    .chip[data-cat="spa"].active { background: var(--cat-spa); }
+    .chip[data-cat="sights"].active { background: var(--cat-sights); }
+    .chip[data-cat="romance"].active { background: var(--cat-romance); }
+
+    /* Active Route Banner */
+    .route-banner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(76px + var(--safe-bottom));
+      z-index: 520;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.9);
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      animation: slideUpFade 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .route-banner.visible {
+      display: flex;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .route-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .route-banner-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .route-banner-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .route-clear-btn {
+      background: var(--surface-soft);
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .route-stops-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .route-stops-strip::-webkit-scrollbar { display: none; }
+    .route-stop-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 5px 10px 5px 6px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .route-stop-pill:active { transform: scale(0.96); }
+    .route-stop-num {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Bottom Floating Action Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + var(--safe-bottom));
+      z-index: 510;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .dock-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255,255,255,0.85);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .dock-btn:active {
+      transform: scale(0.95);
+    }
+    .dock-btn.primary {
+      background: #0F172A;
+      color: #FFFFFF;
+      border-color: transparent;
+      flex: 1;
+      max-width: 185px;
+    }
+    .dock-btn.primary.route-on {
+      background: linear-gradient(135deg, #0D9488 0%, #0284C7 100%);
+    }
+    .dock-btn.hotel-btn {
+      background: #FFFBEB;
+      color: #92400E;
+      border-color: rgba(217, 119, 6, 0.28);
+    }
+
+    /* Custom Map Markers */
+    .custom-marker-wrap {
+      background: transparent;
+      border: none;
+    }
+
+    .place-pin {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.28);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    .place-pin-emoji {
+      transform: rotate(45deg);
+      font-size: 16px;
+      line-height: 1;
+    }
+    .place-pin.selected {
+      transform: rotate(-45deg) scale(1.22);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.38);
+      z-index: 999;
+    }
+    .place-pin.visited-pin {
+      opacity: 0.92;
+    }
+    .pin-check-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      transform: rotate(45deg);
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--visited-green);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .pin-route-badge {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      transform: rotate(45deg);
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #0F172A;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* Special Golden Hotel Pin */
+    .hotel-pin-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -88%);
+    }
+    .hotel-label {
+      background: linear-gradient(135deg, #B45309 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(180, 83, 9, 0.42);
+      border: 1.5px solid #FEF3C7;
+      margin-bottom: 4px;
+      letter-spacing: 0.01em;
+    }
+    .hotel-pin-circle {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F59E0B 0%, #B45309 100%);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 6px 18px rgba(180, 83, 9, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .hotel-pulse {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(245, 158, 11, 0.65);
+      animation: hotelPulse 2.4s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes hotelPulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      75% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+
+    /* Backdrop & Slide-Up Bottom Sheets */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(15, 23, 42, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 700;
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--surface-solid);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+    .bottom-sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle-area {
+      padding: 10px 0 6px 0;
+      display: flex;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4.5px;
+      border-radius: 99px;
+      background: #CBD5E1;
+    }
+
+    .sheet-scroll {
+      overflow-y: auto;
+      padding: 4px 18px 8px 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sheet-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sheet-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+    }
+    .badge-zone {
+      background: #F1F5F9;
+      color: #475569;
+    }
+    .badge-rating {
+      background: #FFFBEB;
+      color: #B45309;
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .sheet-close:active { transform: scale(0.92); }
+
+    .place-title {
+      margin: 0 0 3px 0;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .place-address-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .place-address {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .copy-addr-btn {
+      background: var(--surface-soft);
+      border: none;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    /* Compact Info Grid inside Place Card */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .info-tile {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .info-tile.full {
+      grid-column: 1 / -1;
+    }
+    .info-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+    .info-value {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .info-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-top: 1px;
+    }
+
+    .place-desc {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #1E293B;
+    }
+
+    .must-try-box {
+      background: #FAF6F0;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: #334155;
+    }
+    .must-try-box strong {
+      color: #9A3412;
+      font-weight: 800;
+    }
+
+    /* Visited Toggle + Google Maps CTA */
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+
+    .visited-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .visited-toggle.is-visited {
+      background: #F0FDF4;
+      border-color: rgba(22, 163, 74, 0.35);
+    }
+    .visited-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .visited-toggle.is-visited .visited-toggle-left {
+      color: #15803D;
+    }
+    .visited-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--visited-green);
+      cursor: pointer;
+      margin: 0;
+    }
+    .visited-status-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .visited-toggle.is-visited .visited-status-tag {
+      color: #16A34A;
+    }
+
+    .gmaps-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      background: #0F172A;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 14.5px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .gmaps-btn:active {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+
+    /* Routes Sheet Cards */
+    .sheet-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .sheet-subtitle {
+      margin: 2px 0 14px 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .route-card {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .route-card:active { transform: scale(0.985); }
+    .route-card.active-route {
+      background: #F0FDFA;
+      border-color: var(--cat-beaches);
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.14);
+    }
+    .route-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .route-card-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .route-card-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .route-card-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      margin: 0 0 8px 0;
+    }
+    .route-card-stops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .route-mini-step {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 7px;
+    }
+
+    /* Tips Sheet */
+    .tip-block {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .tip-block h3 {
+      margin: 0 0 5px 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tip-block p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+    .tip-highlight {
+      display: inline-block;
+      margin-top: 6px;
+      background: #FFFBEB;
+      color: #92400E;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    /* Quick List Sheet */
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .list-item:active { background: #F8FAFC; }
+    .list-item-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .list-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .list-item-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-item-meta {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .list-item-check {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      top: calc(108px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Desktop nicety: keep HUD neat on wider screens too */
+    @media (min-width: 640px) {
+      .top-hud {
+        max-width: 680px;
+        margin: 0 auto;
+      }
+      .route-banner {
+        max-width: 540px;
+        margin: 0 auto;
+      }
+      .leaflet-control-zoom {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="map" role="application" aria-label="Интерактивная карта Нячанга"></div>
+
+  <!-- Top Floating Header & Category Filter Chips -->
+  <header class="top-hud">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌴</div>
+        <div class="brand-text">
+          <h1 class="brand-title">Нячанг для двоих</h1>
+          <div class="brand-sub">от King Town Grand 4*</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="progressBtn" class="progress-pill" type="button" title="Отмеченные места">
+          <span>✅</span>
+          <span id="visitedCounter">0 / 20</span>
+        </button>
+        <button id="tipsBtn" class="tips-btn" type="button">
+          <span>💡</span>
+          <span>Советы</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="filter-strip" id="filterStrip" aria-label="Фильтр категорий">
+      <button class="chip active" data-cat="all" type="button">✨ Все <span class="chip-count" id="cnt-all">20</span></button>
+      <button class="chip" data-cat="beaches" type="button">🏖️ Пляжи <span class="chip-count" id="cnt-beaches">4</span></button>
+      <button class="chip" data-cat="food" type="button">🍜 Еда и кофе <span class="chip-count" id="cnt-food">6</span></button>
+      <button class="chip" data-cat="spa" type="button">💆 SPA и грязи <span class="chip-count" id="cnt-spa">3</span></button>
+      <button class="chip" data-cat="sights" type="button">🏛️ Погулять <span class="chip-count" id="cnt-sights">3</span></button>
+      <button class="chip" data-cat="romance" type="button">✨ Романтика <span class="chip-count" id="cnt-romance">4</span></button>
+    </nav>
+  </header>
+
+  <!-- Active Route Floating Stepper Banner -->
+  <section id="routeBanner" class="route-banner" aria-live="polite">
+    <div class="route-banner-head">
+      <div>
+        <div class="route-banner-title" id="routeBannerTitle"></div>
+        <div class="route-banner-meta" id="routeBannerMeta"></div>
+      </div>
+      <button id="clearRouteBtn" class="route-clear-btn" type="button">✕ Сбросить</button>
+    </div>
+    <div class="route-stops-strip" id="routeStopsStrip"></div>
+  </section>
+
+  <!-- Bottom Floating Thumb Bar -->
+  <div class="bottom-dock" id="bottomDock">
+    <button id="routesBtn" class="dock-btn primary" type="button">🗺️ Маршруты</button>
+    <button id="listBtn" class="dock-btn" type="button">📋 Список</button>
+    <button id="hotelBtn" class="dock-btn hotel-btn" type="button">🏠 Отель</button>
+  </div>
+
+  <!-- Shared Backdrop -->
+  <div id="sheetBackdrop" class="sheet-backdrop"></div>
+
+  <!-- Place Detail Bottom Sheet -->
+  <aside id="placeSheet" class="bottom-sheet" aria-hidden="true">
+    <div class="sheet-handle-area" data-close-sheet="placeSheet"><div class="sheet-handle"></div></div>
+    <div class="sheet-scroll" id="placeSheetBody"></div>
+  </aside>
+
+  <!-- Routes Bottom Sheet -->
+  <aside id="routesSheet" class="bottom-sheet" aria-hidden="true">
+    <div class="sheet-handle-area" data-close-sheet="routesSheet"><div class="sheet-handle"></div></div>
+    <div class="sheet-scroll">
+      <div class="sheet-header-row">
+        <div>
+          <h2 class="sheet-title">🗺️ Готовые маршруты</h2>
+          <p class="sheet-subtitle">Выберите сценарий — покажем точки по порядку прямо от отеля</p>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet="routesSheet" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="routesList"></div>
+    </div>
+  </aside>
+
+  <!-- Quick List Sheet -->
+  <aside id="listSheet" class="bottom-sheet" aria-hidden="true">
+    <div class="sheet-handle-area" data-close-sheet="listSheet"><div class="sheet-handle"></div></div>
+    <div class="sheet-scroll">
+      <div class="sheet-header-row">
+        <div>
+          <h2 class="sheet-title" id="listSheetTitle">📋 Все места рядом</h2>
+          <p class="sheet-subtitle" id="listSheetSubtitle">Нажмите на место, чтобы открыть его на карте</p>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet="listSheet" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="placesListContainer"></div>
+    </div>
+  </aside>
+
+  <!-- Tips Cheat-Sheet Modal -->
+  <aside id="tipsSheet" class="bottom-sheet" aria-hidden="true">
+    <div class="sheet-handle-area" data-close-sheet="tipsSheet"><div class="sheet-handle"></div></div>
+    <div class="sheet-scroll">
+      <div class="sheet-header-row">
+        <div>
+          <h2 class="sheet-title">💡 Шпаргалка по Нячангу</h2>
+          <p class="sheet-subtitle">Главные фишки для отдыха в северной части города</p>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet="tipsSheet" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="tip-block">
+        <h3>🚕 Такси: Grab и бирюзовый Xanh SM</h3>
+        <p>Скачайте <strong>Grab</strong> (и на всякий случай <strong>Xanh SM</strong> — новые электромобили VinFast, часто чуть дешевле и без доплат). От King Town Grand до башен По Нагар ехать 6–7 мин (~60 000 VND), до центра и ночного рынка — 12–16 мин (~90–105 000 VND). Вдоль набережной Phạm Văn Đồng также ходит автобус №4 прямо в центр (~10 000 VND).</p>
+      </div>
+
+      <div class="tip-block">
+        <h3>💵 Курс донга (VND → ₽) и наличные</h3>
+        <p>Быстрый счёт в голове: <strong>уберите 3 нуля и умножьте на 3,2</strong>. Например, 100 000 VND ≈ 320 ₽, 300 000 VND ≈ 960 ₽. Осторожно с купюрами 20 000 и 500 000 VND — они обе голубого оттенка, всегда проверяйте нули! Лучший курс обмена долларов (крупные новые купюры 100$) — в ювелирных лавках центра или банкоматах VPBank / TPBank (без комиссии банка-эквайера).</p>
+        <span class="tip-highlight">100 000 VND ≈ 320 ₽ • 1 000 000 VND ≈ 3 200 ₽</span>
+      </div>
+
+      <div class="tip-block">
+        <h3>🏖️ Пляжи северного Нячанга</h3>
+        <p>Ваш район — большой плюс! На пляжах <strong>Ба Ланг</strong> и <strong>Бай Зыонг (Хон Чонг)</strong> вода обычно чище и спокойнее, чем в центре у устья реки Кай, и нет толп. Идеальное время для купания — <strong>с 06:30 до 10:30 утра</strong> (море зеркальное и солнце мягкое). Закат в Нячанге садится за горы около <strong>17:15–17:45</strong> — приходите на смотровые к 17:00.</p>
+      </div>
+
+      <div class="tip-block">
+        <h3>☕ Кофе и морепродукты как местные</h3>
+        <p>Обязательно попробуйте три хита Вьетнама: <strong>Cà phê muối</strong> (солёный кофе со сливочной пенкой), <strong>Cà phê trứng</strong> (яичный — как тирамису в чашке) и <strong>Cà phê cốt dừa</strong> (кокосовый фраппе). В рыбных ресторанах с живыми аквариумами всегда уточняйте цену за 1 кг и способ готовки до взвешивания.</p>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'nhatrang_kingtown_visited_v1';
+
+      const CATEGORIES = {
+        beaches: { label: 'Пляжи и виды', short: 'Пляжи', emoji: '🏖️', color: '#0D9488', bg: '#CCFBF1', text: '#0F766E' },
+        food:    { label: 'Поесть и кофе', short: 'Еда', emoji: '🍜', color: '#EA580C', bg: '#FFEDD5', text: '#C2410C' },
+        spa:     { label: 'Релакс и SPA', short: 'SPA', emoji: '💆', color: '#8B5CF6', bg: '#EDE9FE', text: '#6D28D9' },
+        sights:  { label: 'Погулять', short: 'Места', emoji: '🏛️', color: '#2563EB', bg: '#DBEAFE', text: '#1D4ED8' },
+        romance: { label: 'Романтика и вечер', short: 'Вечер', emoji: '✨', color: '#E11D48', bg: '#FFE4E6', text: '#BE123C' }
+      };
+
+      const HOTEL = {
+        id: 'hotel',
+        name: 'King Town Grand Hotel & Wedding Center 4*',
+        shortName: 'Наш отель',
+        address: '99A (Lot 5–6) Phạm Văn Đồng, Vĩnh Hòa, Bắc Nha Trang',
+        lat: 12.28395,
+        lng: 109.20356,
+        rating: '4.2 ★ (Booking 9.1)',
+        description: 'Ваша уютная база на первой линии северного Нячанга — вдали от шумных дискотек центра, в 4 минутах пешком от тихого пляжа Ба Ланг и в 2 минутах от отличного кофе.',
+        tip: 'Сохраните эту точку или нажмите кнопку ниже, чтобы в один клик показать водителю Grab дорогу обратно в отель.'
+      };
+
+      // 20 real, verified places with checked land coordinates in Nha Trang
+      const PLACES = [
+        // 1. BEACHES & VIEWS (4)
+        {
+          id: 'ba-lang',
+          name: 'Пляж Ба Ланг (Ba Lang Beach)',
+          vietName: 'Bãi biển Ba Làng · Phạm Văn Đồng',
+          category: 'beaches',
+          zone: 'Север · рядом',
+          lat: 12.28610,
+          lng: 109.20440,
+          rating: '4.6',
+          distance: '300 м · пешком 4 мин',
+          transport: '🚶 Пешком 4 мин от отеля',
+          price: 'Бесплатно (шезлонг ~50–100k VND / 160–320 ₽)',
+          hours: 'Круглосуточно (лучше 06:30–10:30)',
+          desc: 'Ваш «домашний» северный пляж через дорогу и чуть севернее отеля. Здесь почти нет туристической суеты, мягкий светлый песок, тенистые пальмы и намного спокойнее море, чем на центральной набережной.',
+          mustTry: 'Прийти сюда вдвоём рано утром с холодным кофе из LÈNG — искупаться в чистой воде и посмотреть, как местные встречают рассвет.'
+        },
+        {
+          id: 'bai-duong',
+          name: 'Пляж Бай Зыонг / Хон Чонг',
+          vietName: 'Bãi Dương · Khu Hòn Chồng, Phạm Văn Đồng',
+          category: 'beaches',
+          zone: 'Север · пешком',
+          lat: 12.27478,
+          lng: 109.20285,
+          rating: '4.6',
+          distance: '1.2 км · пешком 15 мин',
+          transport: '🚶 Пешком 15 мин или 🚕 Grab ~3 мин (~35–40k VND)',
+          price: 'Бесплатно (душ/лежак ~50–80k VND / 160–260 ₽)',
+          hours: 'Круглосуточно',
+          desc: 'Уютная бухта-полумесяц напротив небоскрёбов Mường Thanh Viễn Triều. Мыс Хон Чонг прикрывает её от сильных течений, поэтому вход в воду здесь самый пологий и комфортный для неспешного купания.',
+          mustTry: 'Устроить прогулку босиком вдоль кромки воды в сторону скал Хон Чонг перед закатом, когда небо над горами окрашивается в розово-золотые тона.'
+        },
+        {
+          id: 'hon-chong',
+          name: 'Мыс Хон Чонг (Сад камней)',
+          vietName: 'Danh thắng Hòn Chồng · Nguyễn Đình Chiểu',
+          category: 'beaches',
+          zone: 'Север · пешком',
+          lat: 12.27267,
+          lng: 109.20610,
+          rating: '4.4',
+          distance: '1.5 км · пешком 18–20 мин',
+          transport: '🚶 Пешком 20 мин или 🚕 Grab ~4 мин (~45k VND)',
+          price: 'Вход 30 000 VND (~100 ₽ / чел)',
+          hours: '07:00 – 19:00',
+          desc: 'Визитная карточка северного Нячанга — живописное нагромождение гигантских гранитных валунов прямо в море. По легенде, здесь влюблённый великан оставил на камне отпечаток огромной ладони.',
+          mustTry: 'Найти тот самый «отпечаток руки» на верхнем валуне, послушать игру на традиционных бамбуковых инструментах в павильоне и сделать парные фото на фоне залива.'
+        },
+        {
+          id: 'bai-tien',
+          name: 'Бухта Бай Тьен и Театр До',
+          vietName: 'Bãi Tiên & Nhà Hát Đó · Libera, Phạm Văn Đồng',
+          category: 'beaches',
+          zone: 'Север · 8 мин Grab',
+          lat: 12.29950,
+          lng: 109.23690,
+          rating: '4.6',
+          distance: '4.8 км · Grab 9–11 мин',
+          transport: '🚕 Grab ~10 мин (~80–90k VND / ~270 ₽)',
+          price: 'Прогулка бесплатно · шоу Rối Mơ от 800k VND (~2 560 ₽)',
+          hours: 'Набережная 24/7 · подсветка с 18:00',
+          desc: 'Самый фотогеничный уголок севера: дикая бухта с чистейшей водой и футуристический Театр До в виде гигантской бамбуковой рыболовной верши. Вечером набережная Libera красиво подсвечена и почти безлюдна.',
+          mustTry: 'Прогуляться на закате у Театра До ради кадров «как с обложки», а при желании — сходить на необычное шоу водных и теневых кукол Life Puppets.'
+        },
+
+        // 2. FOOD & COFFEE (6)
+        {
+          id: 'leng-coffee',
+          name: 'LÈNG Coffee & More',
+          vietName: '45 Dương Hiến Quyền, Vĩnh Hải',
+          category: 'food',
+          zone: 'Север · 2 мин пешком',
+          lat: 12.28498,
+          lng: 109.20317,
+          rating: '4.5',
+          distance: '130 м · пешком 2 мин',
+          transport: '🚶 Пешком 2 мин прямо за углом от отеля',
+          price: '35 000 – 65 000 VND (~110 – 210 ₽ / напиток)',
+          hours: '06:30 – 22:00',
+          desc: 'Стильная и светлая локальная кофейня буквально в двух шагах от King Town Grand. Идеальная точка, чтобы начинать утро вдвоём с прохладным кофе или прятаться от полуденной жары.',
+          mustTry: 'Закажите вьетнамский солёный кофе (Cà phê muối) с плотной сливочной пенкой и освежающий фруктовый чай со свежим персиком или личи.'
+        },
+        {
+          id: 'hon-chong-cafe',
+          name: 'Cà Phê Hòn Chồng View',
+          vietName: '6 Phạm Văn Đồng, Khu Hòn Chồng',
+          category: 'food',
+          zone: 'Север · пешком',
+          lat: 12.27211,
+          lng: 109.20555,
+          rating: '4.4',
+          distance: '1.6 км · пешком 20 мин',
+          transport: '🚶 Пешком 20 мин или 🚕 Grab ~4 мин (~45k VND)',
+          price: '40 000 – 75 000 VND (~130 – 240 ₽ / напиток)',
+          hours: '06:00 – 22:00',
+          desc: 'Открытая терраса на краю скалистого берега с панорамным видом на мыс Хон Чонг и океан. Простая, но невероятно душевная атмосфера: морской бриз, шум волн и лодки на горизонте.',
+          mustTry: 'Занять столик прямо у перил с видом на море и взять кокосовый кофе со льдом (Cà phê cốt dừa) или свежий манговый смузи.'
+        },
+        {
+          id: 'la-cala-mare',
+          name: 'La Cala Mare (итальянский ужин)',
+          vietName: '2 Đặng Tất, Vĩnh Hải, Bắc Nha Trang',
+          category: 'food',
+          zone: 'Север · пешком',
+          lat: 12.27651,
+          lng: 109.20115,
+          rating: '4.6',
+          distance: '1.0 км · пешком 12 мин',
+          transport: '🚶 Пешком 12 мин или 🚕 Grab ~3 мин (~35k VND)',
+          price: '450 000 – 850 000 VND на двоих (~1 450 – 2 700 ₽)',
+          hours: 'Вт–Вс 16:30 – 22:00 (Пн выходной)',
+          desc: 'Северный филиал лучшей итальянской траттории Нячанга (La Cala). Камерный, тёплый и очень романтичный ресторанчик — идеально, когда после азиатской еды захочется красивого свидания с вином и свечами.',
+          mustTry: 'Домашняя паста с морепродуктами, тонкая пицца из печи с бурратой и бокал холодного просекко или апероля на двоих.'
+        },
+        {
+          id: 'i-like-buffet',
+          name: 'I Like Buffet (BBQ и морепродукты)',
+          vietName: '61 Đặng Tất, Vĩnh Hải, Bắc Nha Trang',
+          category: 'food',
+          zone: 'Север · пешком',
+          lat: 12.27623,
+          lng: 109.19928,
+          rating: '4.9',
+          distance: '1.2 км · пешком 14 мин',
+          transport: '🚶 Пешком 14 мин или 🚕 Grab ~3 мин (~40k VND)',
+          price: '~270 000 – 350 000 VND / чел (~860 – 1 120 ₽)',
+          hours: '16:30 – 22:00',
+          desc: 'Абсолютный хит северного района (рейтинг 4.9 на основе 9 500+ отзывов!). Весёлый формат «ешь сколько хочешь»: вы сами набираете свежие креветки, устрицы, кальмаров, мясо и жарите их на гриле прямо за столиком.',
+          mustTry: 'Свежие устрицы на углях с сырным и луковым соусом, королевские креветки в лаймово-перечном соусе и арбуз на десерт. Приходите к 17:30–18:00, чтобы без очереди.'
+        },
+        {
+          id: 'hanh-xuan',
+          name: 'Hải Sản Hạnh Xuân (у моста и Тхап Ба)',
+          vietName: '36 Cù Huân, Vĩnh Thọ (район Tháp Bà)',
+          category: 'food',
+          zone: 'Север · Тхап Ба',
+          lat: 12.26440,
+          lng: 109.19811,
+          rating: '4.2',
+          distance: '2.7 км · Grab 6–7 мин',
+          transport: '🚕 Grab ~6 мин (~55–60k VND / ~190 ₽)',
+          price: '500 000 – 900 000 VND на двоих (~1 600 – 2 900 ₽)',
+          hours: '09:00 – 23:00',
+          desc: 'Легендарный двухэтажный ресторан морепродуктов на набережной у устья реки Кай (в паре минут от улицы Tháp Bà). Просите столик на втором этаже у воды — открывается шикарный вид на вечерний подсвеченный мост Чан Фу.',
+          mustTry: 'Запечённые гребешки с зелёным луком и арахисом (Sò điệp nướng mỡ hành), кальмары на гриле с солью и чили, и половинка лобстера в сырном соусе.'
+        },
+        {
+          id: 'ola-cafe',
+          name: 'Ola Cafe (эстетика + яичный кофе)',
+          vietName: '31 Nguyễn Hữu Huân, Phước Hòa (центр)',
+          category: 'food',
+          zone: 'Центр Нячанга',
+          lat: 12.23966,
+          lng: 109.18722,
+          rating: '4.5',
+          distance: '6.3 км · Grab 14 мин',
+          transport: '🚕 Grab ~14 мин (~100k VND / ~320 ₽)',
+          price: '50 000 – 90 000 VND (~160 – 290 ₽ / напиток)',
+          hours: '07:30 – 22:00',
+          desc: 'Одна из самых красивых кофеен центра Нячанга в марокканско-средиземноморском стиле: терракотовые арки, уютная «розовая пещера», мягкий свет и отличная кофейная карта — место, откуда уходят с сотней красивых фото.',
+          mustTry: 'Возьмите один яичный кофе (Egg Coffee) и один кокосовый или солёный, плюс свежий круассан — идеально для дневной паузы в центре.'
+        },
+
+        // 3. RELAX & SPA (3)
+        {
+          id: 'i-resort',
+          name: 'I-Resort Nha Trang (грязи и источники)',
+          vietName: 'Suối khoáng nóng I-Resort · Tổ 19 Xuân Ngọc',
+          category: 'spa',
+          zone: 'Север · долина Кай',
+          lat: 12.27173,
+          lng: 109.17513,
+          rating: '4.4',
+          distance: '4.2 км · Grab 11 мин',
+          transport: '🚕 Grab ~11 мин (~75k VND / ~240 ₽)',
+          price: 'От 350 000 – 450 000 VND / чел (~1 120 – 1 440 ₽)',
+          hours: '08:00 – 17:30',
+          desc: 'Самый красивый и зелёный спа-комплекс Нячанга с натуральным камнем, пальмами и каскадными горячими источниками. Здесь можно провести полдня в полном релаксе, переходя от грязевой ванны к тёплым водопадам.',
+          mustTry: 'Берите пакет с приватной деревянной ванной на двоих (Hot Mineral Mud Bath for 2) + горячие минеральные бассейны и душ Шарко.'
+        },
+        {
+          id: 'thap-ba-mud',
+          name: 'Грязелечебница Тхап Ба (Thap Ba)',
+          vietName: 'Tắm bùn Tháp Bà · 438 Ngô Đến',
+          category: 'spa',
+          zone: 'Север · Тхап Ба',
+          lat: 12.27044,
+          lng: 109.17704,
+          rating: '4.3',
+          distance: '4.0 км · Grab 10 мин',
+          transport: '🚕 Grab ~10 мин (~70–75k VND / ~230 ₽)',
+          price: 'От 260 000 – 350 000 VND / чел (~830 – 1 120 ₽)',
+          hours: '07:00 – 19:00',
+          desc: 'Первая и самая классическая грязелечебница города в тихом тропическом саду — чуть проще по дизайну, чем I-Resort, но заметно выгоднее по цене и с отличным выбором травяных и минеральных ванн.',
+          mustTry: 'Приватная грязевая ванна на двоих + травяная ванна с ароматом лемонграсса и тёплый минеральный бассейн (полотенце и купальник выдают бесплатно).'
+        },
+        {
+          id: 'sen-spa',
+          name: 'Sen Spa Nha Trang (массаж 4.9★)',
+          vietName: '241 Ngô Đến, Tây Nha Trang',
+          category: 'spa',
+          zone: 'Север · у Тхап Ба',
+          lat: 12.26880,
+          lng: 109.18677,
+          rating: '4.9',
+          distance: '3.0 км · Grab 8 мин',
+          transport: '🚕 Grab ~8 мин (~60k VND / ~190 ₽)',
+          price: 'Массаж 60–90 мин от 590 000 VND (~1 890 ₽ / чел)',
+          hours: '08:30 – 20:30',
+          desc: 'Легендарная спа-вилла с видом на реку и горы, победитель TripAdvisor Travellers’ Choice (более 5 000 восторженных отзывов). Находится по пути из центра в ваш отель — невероятно удобно заехать вечером!',
+          mustTry: 'Парный аромамассаж или массаж горячими камнями (90 мин). В подарок дают травяную ванночку для ног до сеанса и домашний йогурт с чаем после.'
+        },
+
+        // 4. SIGHTS & WALKS (3)
+        {
+          id: 'po-nagar',
+          name: 'Башни По Нагар (Tháp Bà Ponagar)',
+          vietName: 'Tháp Bà Ponagar · 61 Hai Tháng Tư',
+          category: 'sights',
+          zone: 'Север · Тхап Ба',
+          lat: 12.26528,
+          lng: 109.19513,
+          rating: '4.5',
+          distance: '2.7 км · Grab 6–7 мин',
+          transport: '🚕 Grab ~6 мин (~55–60k VND / ~190 ₽)',
+          price: 'Вход 30 000 VND (~100 ₽ / чел)',
+          hours: '06:00 – 18:00',
+          desc: 'Древний чамский храмовый комплекс VIII–XIII веков из терракотового кирпича на зелёном холме над рекой Кай. Совсем близко от вашего отеля — главное историческое и энергетическое место Нячанга.',
+          mustTry: 'Приходите до 09:00 или после 15:30, когда меньше автобусов. Посмотрите на реку с рыбацкими лодками со смотровой площадки за башнями (плечи и колени лучше прикрыть — или взять бесплатную накидку на входе).'
+        },
+        {
+          id: 'long-son',
+          name: 'Пагода Лонг Шон (Белый Будда)',
+          vietName: 'Chùa Long Sơn · 22 Đường 23 Tháng 10',
+          category: 'sights',
+          zone: 'Центр Нячанга',
+          lat: 12.25126,
+          lng: 109.18056,
+          rating: '4.3',
+          distance: '5.5 км · Grab 13 мин',
+          transport: '🚕 Grab ~13 мин (~95k VND / ~300 ₽)',
+          price: 'Вход бесплатный',
+          hours: '07:00 – 17:30',
+          desc: 'Главный буддийский монастырь города с затейливыми мозаичными драконами и 193 каменными ступенями на вершину холма Чай Тхуй, где возвышается 24-метровая белоснежная статуя сидящего Будды.',
+          mustTry: 'По пути наверх остановиться у огромного спящего Будды и колокола, а с верхней террасы полюбоваться панорамой на весь Нячанг и зелёные горы.'
+        },
+        {
+          id: 'night-market',
+          name: 'Ночной рынок Нячанга',
+          vietName: 'Chợ Đêm Nha Trang · 46 Trần Phú',
+          category: 'sights',
+          zone: 'Центр Нячанга',
+          lat: 12.23965,
+          lng: 109.19579,
+          rating: '4.0',
+          distance: '6.0 км · Grab 14 мин',
+          transport: '🚕 Grab ~14 мин (~100k VND / ~320 ₽)',
+          price: 'Вход свободный · стритфуд 30–80k VND (~100–250 ₽)',
+          hours: '17:00 – 23:00 (пик 19:00–21:30)',
+          desc: 'Яркая пешеходная улочка прямо напротив площади 2 Апреля и розовой башни Лотус (Trầm Hương). Шумно, весело, пахнет грилем и манго — идеальное завершение вечерней вылазки в центр.',
+          mustTry: 'Взять на двоих рулетное «жареное» мороженое из свежего манго, заглянуть за кокосовыми конфетами и прогуляться по вечерней набережной у башни Лотус.'
+        },
+
+        // 5. ROMANCE & EVENING (4)
+        {
+          id: 'ana-marina',
+          name: 'Яхт-марина Ana Marina Nha Trang',
+          vietName: 'Bến du thuyền Ana Marina · Nguyễn Cơ Thạch',
+          category: 'romance',
+          zone: 'Север · 6 мин Grab',
+          lat: 12.29547,
+          lng: 109.22153,
+          rating: '4.5',
+          distance: '2.8 км · Grab 6 мин',
+          transport: '🚕 Grab ~6 мин (~60k VND / ~190 ₽)',
+          price: 'Прогулка / вход от 90k VND (~290 ₽, часто включён напиток)',
+          hours: '07:00 – 23:00 (идеально 17:00–20:00)',
+          desc: 'Первая международная яхтенная гавань Вьетнама прямо в вашем северном районе! Белоснежные яхты, стильный променад вдоль пирса, мягкая музыка и ощущение европейской Ривьеры на берегу Южно-Китайского моря.',
+          mustTry: 'Приехать за полчаса до заката (около 17:00), сделать потрясающие фото среди мачт и выпить по бокалу коктейля в лаунже у воды.'
+        },
+        {
+          id: 'boma-beach-club',
+          name: 'Boma Beach Club (ужин и коктейли)',
+          vietName: 'Boma Resort · Phạm Văn Đồng, Vĩnh Hòa',
+          category: 'romance',
+          zone: 'Север · 8 мин Grab',
+          lat: 12.29460,
+          lng: 109.23050,
+          rating: '4.6',
+          distance: '3.8 км · Grab 8–9 мин',
+          transport: '🚕 Grab ~8 мин (~75k VND / ~240 ₽)',
+          price: 'Коктейли от 150–250k VND (~480–800 ₽)',
+          hours: '07:00 – 22:00',
+          desc: 'Элегантный курортный бич-клаб при 5* Boma Resort прямо над заливом. Деревянная пергола, диванчики с подушками, живая подсветка вечером и максимально расслабленный романтический вайб без громких тусовок.',
+          mustTry: 'Испанские тапас и фирменные коктейли на закате под шум прибоя — одно из самых уютных мест для свидания на севере.'
+        },
+        {
+          id: 'altitude-bar',
+          name: 'Altitude Rooftop Bar (28 эт. Sheraton)',
+          vietName: 'Tầng 28 Sheraton · 26–28 Trần Phú (центр)',
+          category: 'romance',
+          zone: 'Центр Нячанга',
+          lat: 12.24627,
+          lng: 109.19587,
+          rating: '4.8',
+          distance: '5.2 км · Grab 12 мин',
+          transport: '🚕 Grab ~12 мин (~90k VND / ~290 ₽)',
+          price: 'Вход бесплатный · коктейли 180–320k VND (~580–1 020 ₽)',
+          hours: '17:00 – 00:00 (Happy Hour 17:00–18:00)',
+          desc: 'Лучший романтический руфтоп-лаунж города по мнению пар (4.8★): никакой давки и оглушительного баса — только мягкий чиллаут, диваны под открытым небом и захватывающая 270° панорама на изогнутую дугу пляжа.',
+          mustTry: 'Прийти к открытию в 17:00 на Happy Hour (скидки / 1+1 на коктейли) — встретить закат над заливом и дождаться, когда зажгутся огни ночного Нячанга. Дресс-код: smart-casual.'
+        },
+        {
+          id: 'skylight-bar',
+          name: 'Skylight 360° Skydeck (43 эт. Havana)',
+          vietName: 'Tầng 43 Havana Hotel · 38 Trần Phú (центр)',
+          category: 'romance',
+          zone: 'Центр Нячанга',
+          lat: 12.24342,
+          lng: 109.19583,
+          rating: '4.6',
+          distance: '5.6 км · Grab 13 мин',
+          transport: '🚕 Grab ~13 мин (~95k VND / ~300 ₽)',
+          price: 'Вход ~200–250k VND (~640–800 ₽, включая 1 напиток)',
+          hours: 'Вт–Вс 17:00 – 00:45 (Пн выходной)',
+          desc: 'Самая высокая смотровая площадка и руфтоп-клуб Нячанга на 43-м этаже со светящимся маяком и стеклянным полом Skywalk. Если хочется драйва, панорамы на 360° и вечернего DJ-сета под звёздами — вам сюда.',
+          mustTry: 'Сделать смелое фото на стеклянном балконе Skywalk над городом и успеть на скидку 20% на напитки с 17:30 до 20:30.'
+        }
+      ];
+
+      // 3 Curated Mini-Routes starting from King Town Grand Hotel
+      const ROUTES = [
+        {
+          id: 'walk-evening',
+          title: '🌅 Вечер пешком рядом с отелем',
+          tag: 'Пешком · ~2.5 ч',
+          color: '#0D9488',
+          desc: 'Идеальный первый вечер без такси: кофе за углом, прогулка по тихому пляжу Ба Ланг, закатные скалы мыса Хон Чонг и романтический итальянский ужин по пути обратно.',
+          stops: ['leng-coffee', 'ba-lang', 'hon-chong', 'hon-chong-cafe', 'la-cala-mare']
+        },
+        {
+          id: 'relax-north',
+          title: '🧖 Релакс-день: грязи + башни + сифуд',
+          tag: 'Grab · 5–6 ч',
+          color: '#8B5CF6',
+          desc: 'Насыщенный, но мягкий день целиком в северной части города: утром нежитесь в грязях I-Resort, днём гуляете у древних башен По Нагар, ужинаете морепродуктами у моста и завершаете день парным массажем в Sen Spa.',
+          stops: ['i-resort', 'po-nagar', 'hanh-xuan', 'sen-spa']
+        },
+        {
+          id: 'center-sunset',
+          title: '🌇 Вылазка в центр и закат на крыше',
+          tag: 'Grab · 4–5 ч',
+          color: '#E11D48',
+          desc: 'Всё лучшее в центре Нячанга за один красивый маршрут: Белый Будда на холме, фотогеничный яичный кофе в Ola Cafe, коктейли на 28-м этаже на закате и вечерний променад по Ночному рынку.',
+          stops: ['long-son', 'ola-cafe', 'altitude-bar', 'night-market']
+        }
+      ];
+
+      // State
+      let visitedSet = loadVisited();
+      let activeCategory = 'all';
+      let activeRouteId = null;
+      let selectedPlaceId = null;
+      let currentOpenSheet = null;
+
+      // Map setup
+      const map = L.map('map', {
+        center: [12.2755, 109.2020],
+        zoom: 13,
+        zoomControl: true,
+        attributionControl: true
+      });
+
+      const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      });
+      const esriFallbackTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19
+      });
+      let tileErrorCount = 0;
+      osmTiles.on('tileerror', () => {
+        tileErrorCount++;
+        if (tileErrorCount === 4 && !map.hasLayer(esriFallbackTiles)) {
+          esriFallbackTiles.addTo(map);
+        }
+      });
+      osmTiles.addTo(map);
+
+      // Layer groups
+      const markersLayer = L.layerGroup().addTo(map);
+      const routeLayer = L.layerGroup().addTo(map);
+      const markerById = new Map();
+
+      // Special Golden Hotel Marker (always visible on top)
+      const hotelIcon = L.divIcon({
+        className: 'custom-marker-wrap',
+        html: `
+          <div class="hotel-pin-container">
+            <div class="hotel-label">🏠 Наш отель</div>
+            <div class="hotel-pin-circle">
+              <div class="hotel-pulse"></div>
+              <span>🏨</span>
+            </div>
+          </div>
+        `,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+
+      const hotelMarker = L.marker([HOTEL.lat, HOTEL.lng], {
+        icon: hotelIcon,
+        zIndexOffset: 1000
+      }).addTo(map);
+
+      hotelMarker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        openHotelCard();
+      });
+
+      // LocalStorage helpers
+      function loadVisited() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return new Set();
+          const parsed = JSON.parse(raw);
+          return new Set(Array.isArray(parsed) ? parsed : []);
+        } catch (err) {
+          return new Set();
+        }
+      }
+
+      function saveVisited() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([...visitedSet]));
+        } catch (err) {
+          // Ignore storage quota / private mode errors
+        }
+      }
+
+      function getPlaceById(id) {
+        return PLACES.find((p) => p.id === id) || null;
+      }
+
+      function getRouteStepNumber(placeId) {
+        if (!activeRouteId) return null;
+        const route = ROUTES.find((r) => r.id === activeRouteId);
+        if (!route) return null;
+        const idx = route.stops.indexOf(placeId);
+        return idx >= 0 ? idx + 1 : null;
+      }
+
+      function createPlaceIcon(place) {
+        const cat = CATEGORIES[place.category];
+        const isVisited = visitedSet.has(place.id);
+        const isSelected = selectedPlaceId === place.id;
+        const stepNum = getRouteStepNumber(place.id);
+
+        return L.divIcon({
+          className: 'custom-marker-wrap',
+          html: `
+            <div class="place-pin ${isSelected ? 'selected' : ''} ${isVisited ? 'visited-pin' : ''}" style="background:${cat.color};">
+              <span class="place-pin-emoji">${cat.emoji}</span>
+              ${isVisited ? '<span class="pin-check-badge">✓</span>' : ''}
+              ${stepNum ? `<span class="pin-route-badge">${stepNum}</span>` : ''}
+            </div>
+          `,
+          iconSize: [38, 38],
+          iconAnchor: [19, 38]
+        });
+      }
+
+      function getFilteredPlaces() {
+        if (activeRouteId) {
+          const route = ROUTES.find((r) => r.id === activeRouteId);
+          if (route) {
+            return PLACES.filter((p) => route.stops.includes(p.id));
+          }
+        }
+        if (activeCategory === 'all') return PLACES;
+        return PLACES.filter((p) => p.category === activeCategory);
+      }
+
+      function renderMarkers() {
+        markersLayer.clearLayers();
+        markerById.clear();
+
+        const visiblePlaces = getFilteredPlaces();
+        visiblePlaces.forEach((place) => {
+          const isSelected = selectedPlaceId === place.id;
+          const stepNum = getRouteStepNumber(place.id);
+          const marker = L.marker([place.lat, place.lng], {
+            icon: createPlaceIcon(place),
+            zIndexOffset: isSelected ? 800 : (stepNum ? 400 : 100)
+          });
+          marker.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            selectPlace(place.id);
+          });
+          marker.addTo(markersLayer);
+          markerById.set(place.id, marker);
+        });
+      }
+
+      function renderRoutePolyline() {
+        routeLayer.clearLayers();
+        const banner = document.getElementById('routeBanner');
+        const routesBtn = document.getElementById('routesBtn');
+
+        if (!activeRouteId) {
+          banner.classList.remove('visible');
+          routesBtn.classList.remove('route-on');
+          routesBtn.textContent = '🗺️ Маршруты';
+          return;
+        }
+
+        const route = ROUTES.find((r) => r.id === activeRouteId);
+        if (!route) return;
+
+        const latlngs = [[HOTEL.lat, HOTEL.lng]];
+        const stopsData = [];
+        route.stops.forEach((sid) => {
+          const p = getPlaceById(sid);
+          if (p) {
+            latlngs.push([p.lat, p.lng]);
+            stopsData.push(p);
+          }
+        });
+
+        // White halo beneath dashed line for crisp contrast on map
+        L.polyline(latlngs, {
+          color: '#FFFFFF',
+          weight: 7,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(routeLayer);
+
+        // Colored dashed route line
+        const poly = L.polyline(latlngs, {
+          color: route.color,
+          weight: 4,
+          opacity: 0.95,
+          dashArray: '8, 10',
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(routeLayer);
+
+        // Update active route banner
+        document.getElementById('routeBannerTitle').textContent = route.title;
+        document.getElementById('routeBannerMeta').textContent = `${route.tag} · ${stopsData.length} точек от отеля`;
+        const strip = document.getElementById('routeStopsStrip');
+        strip.innerHTML = stopsData.map((p, i) => `
+          <button class="route-stop-pill" type="button" data-jump-place="${p.id}">
+            <span class="route-stop-num" style="background:${route.color};">${i + 1}</span>
+            <span>${escapeHtml(p.name.split('(')[0].trim())}</span>
+          </button>
+        `).join('');
+
+        strip.querySelectorAll('[data-jump-place]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectPlace(btn.dataset.jumpPlace);
+          });
+        });
+
+        banner.classList.add('visible');
+        routesBtn.classList.add('route-on');
+        routesBtn.textContent = '🗺️ Маршрут ✓';
+
+        map.fitBounds(poly.getBounds(), {
+          paddingTopLeft: [36, 130],
+          paddingBottomRight: [36, 175],
+          maxZoom: 15
+        });
+      }
+
+      function updateCounters(animate) {
+        const total = PLACES.length;
+        const done = visitedSet.size;
+        document.getElementById('visitedCounter').textContent = `${done} / ${total}`;
+        if (animate) {
+          const pill = document.getElementById('progressBtn');
+          pill.classList.remove('bump');
+          void pill.offsetWidth;
+          pill.classList.add('bump');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Sheet Management
+      function openSheet(sheetId) {
+        closeAllSheets(false);
+        currentOpenSheet = sheetId;
+        const sheet = document.getElementById(sheetId);
+        const backdrop = document.getElementById('sheetBackdrop');
+        if (sheet) {
+          sheet.classList.add('open');
+          sheet.setAttribute('aria-hidden', 'false');
+        }
+        backdrop.classList.add('open');
+      }
+
+      function closeAllSheets(clearSelection = true) {
+        ['placeSheet', 'routesSheet', 'listSheet', 'tipsSheet'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.remove('open');
+            el.setAttribute('aria-hidden', 'true');
+          }
+        });
+        document.getElementById('sheetBackdrop').classList.remove('open');
+        currentOpenSheet = null;
+        if (clearSelection && selectedPlaceId) {
+          selectedPlaceId = null;
+          renderMarkers();
+        }
+      }
+
+      // Open Place Detail Card
+      function selectPlace(placeId) {
+        const place = getPlaceById(placeId);
+        if (!place) return;
+        selectedPlaceId = place.id;
+        renderMarkers();
+
+        // Smoothly pan marker slightly above center so bottom sheet doesn't cover it
+        const targetZoom = Math.max(map.getZoom(), 14);
+        const point = map.project([place.lat, place.lng], targetZoom);
+        const offsetPoint = L.point(point.x, point.y + Math.min(window.innerHeight * 0.19, 170));
+        const offsetLatLng = map.unproject(offsetPoint, targetZoom);
+        map.flyTo(offsetLatLng, targetZoom, { duration: 0.45 });
+
+        const cat = CATEGORIES[place.category];
+        const isVisited = visitedSet.has(place.id);
+        const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+        const stepNum = getRouteStepNumber(place.id);
+
+        const body = document.getElementById('placeSheetBody');
+        body.innerHTML = `
+          <div class="sheet-header-row">
+            <div>
+              <div class="sheet-badges">
+                <span class="badge" style="background:${cat.bg};color:${cat.text};">${cat.emoji} ${cat.label}</span>
+                <span class="badge badge-rating">⭐ ${escapeHtml(place.rating)}</span>
+                <span class="badge badge-zone">📍 ${escapeHtml(place.zone)}</span>
+                ${stepNum ? `<span class="badge" style="background:#0F172A;color:#fff;">Точка #${stepNum}</span>` : ''}
+              </div>
+              <h2 class="place-title">${escapeHtml(place.name)}</h2>
+              <div class="place-address-row">
+                <span class="place-address">${escapeHtml(place.vietName)}</span>
+                <button class="copy-addr-btn" type="button" id="copyAddrBtn">📋 Скопировать</button>
+              </div>
+            </div>
+            <button class="sheet-close" type="button" id="closePlaceBtn" aria-label="Закрыть">✕</button>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-tile full">
+              <div class="info-label">Как добраться от отеля</div>
+              <div class="info-value">${escapeHtml(place.transport)}</div>
+              <div class="info-sub">Дистанция: ${escapeHtml(place.distance)}</div>
+            </div>
+            <div class="info-tile">
+              <div class="info-label">Бюджет / вход</div>
+              <div class="info-value">${escapeHtml(place.price)}</div>
+            </div>
+            <div class="info-tile">
+              <div class="info-label">Часы работы</div>
+              <div class="info-value">${escapeHtml(place.hours)}</div>
+            </div>
+          </div>
+
+          <p class="place-desc">${escapeHtml(place.desc)}</p>
+
+          <div class="must-try-box">
+            <strong>💡 Что попробовать / увидеть вдвоём:</strong> ${escapeHtml(place.mustTry)}
+          </div>
+
+          <div class="card-actions">
+            <label class="visited-toggle ${isVisited ? 'is-visited' : ''}" id="visitedToggleLabel">
+              <span class="visited-toggle-left">
+                <input type="checkbox" class="visited-checkbox" id="visitedCheckbox" ${isVisited ? 'checked' : ''} />
+                <span>✅ Мы здесь были</span>
+              </span>
+              <span class="visited-status-tag" id="visitedStatusTag">${isVisited ? 'Отмечено!' : 'Отметить'}</span>
+            </label>
+
+            <a class="gmaps-btn" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">
+              <span>📍</span>
+              <span>Открыть в Google Maps</span>
+            </a>
+          </div>
+        `;
+
+        document.getElementById('closePlaceBtn').addEventListener('click', () => closeAllSheets(true));
+        document.getElementById('copyAddrBtn').addEventListener('click', () => copyText(place.vietName));
+
+        const checkbox = document.getElementById('visitedCheckbox');
+        checkbox.addEventListener('change', () => {
+          const label = document.getElementById('visitedToggleLabel');
+          const tag = document.getElementById('visitedStatusTag');
+          if (checkbox.checked) {
+            visitedSet.add(place.id);
+            label.classList.add('is-visited');
+            tag.textContent = 'Отмечено!';
+            showToast(`✅ «${place.name.split('(')[0].trim()}» в вашей копилке!`);
+          } else {
+            visitedSet.delete(place.id);
+            label.classList.remove('is-visited');
+            tag.textContent = 'Отметить';
+          }
+          saveVisited();
+          updateCounters(true);
+          renderMarkers();
+        });
+
+        openSheet('placeSheet');
+      }
+
+      // Open Hotel Info Card
+      function openHotelCard() {
+        selectedPlaceId = null;
+        renderMarkers();
+
+        const targetZoom = 15;
+        const point = map.project([HOTEL.lat, HOTEL.lng], targetZoom);
+        const offsetPoint = L.point(point.x, point.y + Math.min(window.innerHeight * 0.16, 140));
+        map.flyTo(map.unproject(offsetPoint, targetZoom), targetZoom, { duration: 0.45 });
+
+        const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${HOTEL.lat},${HOTEL.lng}`;
+        const body = document.getElementById('placeSheetBody');
+        body.innerHTML = `
+          <div class="sheet-header-row">
+            <div>
+              <div class="sheet-badges">
+                <span class="badge" style="background:#FEF3C7;color:#B45309;">🏠 Ваш отель</span>
+                <span class="badge badge-rating">⭐ ${escapeHtml(HOTEL.rating)}</span>
+              </div>
+              <h2 class="place-title">${escapeHtml(HOTEL.name)}</h2>
+              <div class="place-address-row">
+                <span class="place-address">${escapeHtml(HOTEL.address)}</span>
+                <button class="copy-addr-btn" type="button" id="copyHotelAddrBtn">📋 Скопировать</button>
+              </div>
+            </div>
+            <button class="sheet-close" type="button" id="closeHotelBtn" aria-label="Закрыть">✕</button>
+          </div>
+
+          <p class="place-desc">${escapeHtml(HOTEL.description)}</p>
+
+          <div class="must-try-box">
+            <strong>🚕 Лайфхак для возвращения:</strong> ${escapeHtml(HOTEL.tip)}
+          </div>
+
+          <div class="card-actions">
+            <a class="gmaps-btn" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">
+              <span>📍</span>
+              <span>Открыть отель в Google Maps</span>
+            </a>
+          </div>
+        `;
+
+        document.getElementById('closeHotelBtn').addEventListener('click', () => closeAllSheets(true));
+        document.getElementById('copyHotelAddrBtn').addEventListener('click', () => copyText(HOTEL.address));
+        openSheet('placeSheet');
+      }
+
+      // Render Routes Sheet
+      function renderRoutesSheet() {
+        const container = document.getElementById('routesList');
+        container.innerHTML = ROUTES.map((route) => {
+          const isActive = activeRouteId === route.id;
+          const stopNames = route.stops.map((sid, idx) => {
+            const p = getPlaceById(sid);
+            return `<span class="route-mini-step">${idx + 1}. ${escapeHtml(p ? p.name.split('(')[0].trim() : sid)}</span>`;
+          }).join('');
+          return `
+            <div class="route-card ${isActive ? 'active-route' : ''}" data-route-id="${route.id}">
+              <div class="route-card-top">
+                <div class="route-card-name">${escapeHtml(route.title)}</div>
+                <span class="route-card-tag" style="background:${route.color};">${escapeHtml(route.tag)}</span>
+              </div>
+              <p class="route-card-desc">${escapeHtml(route.desc)}</p>
+              <div class="route-card-stops">${stopNames}</div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-route-id]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const rid = card.dataset.routeId;
+            if (activeRouteId === rid) {
+              activeRouteId = null;
+              showToast('Маршрут скрыт');
+            } else {
+              activeRouteId = rid;
+              // Reset category chip visual to All while viewing a route
+              activeCategory = 'all';
+              syncFilterChips();
+            }
+            closeAllSheets(true);
+            renderMarkers();
+            renderRoutePolyline();
+          });
+        });
+      }
+
+      // Render Quick List Sheet
+      function renderListSheet() {
+        const list = getFilteredPlaces();
+        const catInfo = activeCategory === 'all' ? null : CATEGORIES[activeCategory];
+        const titleEl = document.getElementById('listSheetTitle');
+        const subEl = document.getElementById('listSheetSubtitle');
+
+        if (activeRouteId) {
+          const r = ROUTES.find((x) => x.id === activeRouteId);
+          titleEl.textContent = r ? r.title : 'Точки маршрута';
+          subEl.textContent = `Показаны ${list.length} точек активного маршрута`;
+        } else if (catInfo) {
+          titleEl.textContent = `${catInfo.emoji} ${catInfo.label} (${list.length})`;
+          subEl.textContent = 'Нажмите на место, чтобы открыть карточку';
+        } else {
+          titleEl.textContent = `📋 Все места (${list.length})`;
+          subEl.textContent = `Вы уже посетили ${visitedSet.size} из ${PLACES.length}`;
+        }
+
+        const container = document.getElementById('placesListContainer');
+        container.innerHTML = list.map((p) => {
+          const cat = CATEGORIES[p.category];
+          const done = visitedSet.has(p.id);
+          return `
+            <div class="list-item" data-list-place="${p.id}">
+              <div class="list-item-icon" style="background:${cat.color};">${cat.emoji}</div>
+              <div class="list-item-body">
+                <div class="list-item-name">${escapeHtml(p.name)}</div>
+                <div class="list-item-meta">${escapeHtml(p.zone)} · ${escapeHtml(p.distance)} · ⭐ ${escapeHtml(p.rating)}</div>
+              </div>
+              <div class="list-item-check">${done ? '✅' : '›'}</div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-list-place]').forEach((item) => {
+          item.addEventListener('click', () => {
+            selectPlace(item.dataset.listPlace);
+          });
+        });
+      }
+
+      function syncFilterChips() {
+        document.querySelectorAll('#filterStrip .chip').forEach((chip) => {
+          chip.classList.toggle('active', chip.dataset.cat === activeCategory);
+        });
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('📋 Адрес скопирован для Grab!');
+          }).catch(() => showToast('Адрес: ' + text));
+        } else {
+          showToast('Адрес: ' + text);
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // Bind Filter Chips
+      document.querySelectorAll('#filterStrip .chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          activeCategory = chip.dataset.cat;
+          if (activeRouteId) {
+            activeRouteId = null;
+            renderRoutePolyline();
+          }
+          syncFilterChips();
+          selectedPlaceId = null;
+          renderMarkers();
+
+          const visible = getFilteredPlaces();
+          if (visible.length > 0) {
+            const bounds = L.latLngBounds([[HOTEL.lat, HOTEL.lng], ...visible.map((p) => [p.lat, p.lng])]);
+            map.fitBounds(bounds, {
+              paddingTopLeft: [34, 130],
+              paddingBottomRight: [34, 110],
+              maxZoom: 15
+            });
+          }
+        });
+      });
+
+      // Bind Controls
+      document.getElementById('routesBtn').addEventListener('click', () => {
+        renderRoutesSheet();
+        openSheet('routesSheet');
+      });
+
+      document.getElementById('listBtn').addEventListener('click', () => {
+        renderListSheet();
+        openSheet('listSheet');
+      });
+
+      document.getElementById('progressBtn').addEventListener('click', () => {
+        renderListSheet();
+        openSheet('listSheet');
+      });
+
+      document.getElementById('tipsBtn').addEventListener('click', () => {
+        openSheet('tipsSheet');
+      });
+
+      document.getElementById('hotelBtn').addEventListener('click', () => {
+        openHotelCard();
+      });
+
+      document.getElementById('clearRouteBtn').addEventListener('click', () => {
+        activeRouteId = null;
+        renderRoutePolyline();
+        renderMarkers();
+        showToast('Маршрут очищен');
+      });
+
+      document.getElementById('sheetBackdrop').addEventListener('click', () => closeAllSheets(true));
+      map.on('click', () => {
+        if (currentOpenSheet) closeAllSheets(true);
+      });
+
+      document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
+        btn.addEventListener('click', () => closeAllSheets(true));
+      });
+
+      // Swipe-down to dismiss bottom sheets cleanly on touch screens
+      document.querySelectorAll('.bottom-sheet').forEach((sheet) => {
+        let startY = 0;
+        let currentY = 0;
+        let dragging = false;
+        const handle = sheet.querySelector('.sheet-handle-area');
+        if (!handle) return;
+
+        handle.addEventListener('touchstart', (e) => {
+          startY = e.touches[0].clientY;
+          dragging = true;
+          sheet.style.transition = 'none';
+        }, { passive: true });
+
+        handle.addEventListener('touchmove', (e) => {
+          if (!dragging) return;
+          currentY = Math.max(0, e.touches[0].clientY - startY);
+          sheet.style.transform = `translateY(${currentY}px)`;
+        }, { passive: true });
+
+        handle.addEventListener('touchend', () => {
+          if (!dragging) return;
+          dragging = false;
+          sheet.style.transition = '';
+          sheet.style.transform = '';
+          if (currentY > 70) {
+            closeAllSheets(true);
+          }
+          currentY = 0;
+        });
+      });
+
+      // Initial render & fit North + Center nicely with focus on North Nha Trang
+      updateCounters(false);
+      renderMarkers();
+      // Start centered nicely on North Nha Trang around King Town Grand, Hon Chong, Po Nagar, and Ana Marina
+      const initialFocus = L.latLngBounds([
+        [12.263, 109.174],
+        [12.301, 109.237]
+      ]);
+      map.fitBounds(initialFocus, {
+        paddingTopLeft: [24, 128],
+        paddingBottomRight: [24, 96]
+      });
+    })();
+  </script>
+</body>
+</html>
