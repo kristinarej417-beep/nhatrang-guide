@@ -34,6 +34,7 @@
       --cat-spa: #8B5CF6;
       --cat-sights: #2563EB;
       --cat-romance: #E11D48;
+      --cat-hidden: #059669;
       --visited-green: #16A34A;
 
       --radius-sm: 12px;
@@ -272,6 +273,8 @@
       opacity: 0.9;
     }
     .chip[data-cat="all"].active { background: #0F172A; }
+    .chip[data-cat="hidden"] { border-color: rgba(5, 150, 105, 0.28); }
+    .chip[data-cat="hidden"].active { background: var(--cat-hidden); border-color: transparent; }
     .chip[data-cat="beaches"].active { background: var(--cat-beaches); }
     .chip[data-cat="food"].active { background: var(--cat-food); }
     .chip[data-cat="spa"].active { background: var(--cat-spa); }
@@ -1023,7 +1026,7 @@
       <div class="top-actions">
         <button id="progressBtn" class="progress-pill" type="button" title="Отмеченные места">
           <span>✅</span>
-          <span id="visitedCounter">0 / 20</span>
+          <span id="visitedCounter">0 / 32</span>
         </button>
         <button id="tipsBtn" class="tips-btn" type="button">
           <span>💡</span>
@@ -1033,7 +1036,8 @@
     </div>
 
     <nav class="filter-strip" id="filterStrip" aria-label="Фильтр категорий">
-      <button class="chip active" data-cat="all" type="button">✨ Все <span class="chip-count" id="cnt-all">20</span></button>
+      <button class="chip active" data-cat="all" type="button">✨ Все <span class="chip-count" id="cnt-all">32</span></button>
+      <button class="chip" data-cat="hidden" type="button">💎 Секретное / Рядом <span class="chip-count" id="cnt-hidden">12</span></button>
       <button class="chip" data-cat="beaches" type="button">🏖️ Пляжи <span class="chip-count" id="cnt-beaches">4</span></button>
       <button class="chip" data-cat="food" type="button">🍜 Еда и кофе <span class="chip-count" id="cnt-food">6</span></button>
       <button class="chip" data-cat="spa" type="button">💆 SPA и грязи <span class="chip-count" id="cnt-spa">3</span></button>
@@ -1149,7 +1153,8 @@
         food:    { label: 'Поесть и кофе', short: 'Еда', emoji: '🍜', color: '#EA580C', bg: '#FFEDD5', text: '#C2410C' },
         spa:     { label: 'Релакс и SPA', short: 'SPA', emoji: '💆', color: '#8B5CF6', bg: '#EDE9FE', text: '#6D28D9' },
         sights:  { label: 'Погулять', short: 'Места', emoji: '🏛️', color: '#2563EB', bg: '#DBEAFE', text: '#1D4ED8' },
-        romance: { label: 'Романтика и вечер', short: 'Вечер', emoji: '✨', color: '#E11D48', bg: '#FFE4E6', text: '#BE123C' }
+        romance: { label: 'Романтика и вечер', short: 'Вечер', emoji: '✨', color: '#E11D48', bg: '#FFE4E6', text: '#BE123C' },
+        hidden:  { label: 'Секретное / Рядом', short: 'Рядом', emoji: '💎', color: '#059669', bg: '#D1FAE5', text: '#047857' }
       };
 
       const HOTEL = {
@@ -1494,6 +1499,200 @@
           hours: 'Вт–Вс 17:00 – 00:45 (Пн выходной)',
           desc: 'Самая высокая смотровая площадка и руфтоп-клуб Нячанга на 43-м этаже со светящимся маяком и стеклянным полом Skywalk. Если хочется драйва, панорамы на 360° и вечернего DJ-сета под звёздами — вам сюда.',
           mustTry: 'Сделать смелое фото на стеклянном балконе Skywalk над городом и успеть на скидку 20% на напитки с 17:30 до 20:30.'
+        },
+
+        // ==================== 6. СЕКРЕТНОЕ / РЯДОМ (12 локальных точек вокруг отеля) ====================
+        {
+          id: 'pho-ly-quoc-su',
+          name: 'Phở Lý Quốc Sư (Фо за углом)',
+          vietName: '1 Mai Xuân Thưởng, Vĩnh Hải, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Рядом · 3 мин пешком',
+          lat: 12.28240,
+          lng: 109.20238,
+          rating: '4.3',
+          distance: '220 м · 3 мин пешком',
+          transport: '🚶 Пешком 3 мин от отеля (свернуть на Mai Xuân Thưởng)',
+          price: '45–65k VND (~145–210 ₽) за большую миску',
+          hours: '06:00 – 23:00',
+          desc: 'Проверенный северный ханойский фо буквально в двух шагах от отеля — сюда ходят местные на ранний завтрак или поздний ужин после пляжа. Прозрачный, ароматный говяжий бульон без туристических наценок и чистый зал с вентиляторами.',
+          mustTry: 'Заказать Phở tái nạm (тонкая говядина + грудинка) и хрустящие палочки quẩy, чтобы макать их в горячий бульон, плюс дольку лайма и свежий чили.'
+        },
+        {
+          id: 'pho-vu',
+          name: 'Phở Vũ (Домашний фо «для своих»)',
+          vietName: '119 Điện Biên Phủ, Vĩnh Hòa, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Винь Хоа · 9 мин пешком',
+          lat: 12.28840,
+          lng: 109.19865,
+          rating: '4.4',
+          distance: '730 м · 9 мин пешком',
+          transport: '🚶 Пешком 9 мин по ул. Điện Biên Phủ (или Grab 2 мин)',
+          price: '35–50k VND (~110–160 ₽)',
+          hours: '07:00 – 22:00',
+          desc: 'Культовая фошная северного Нячанга из локальных рейтингов: туристов здесь почти нет, за соседними столиками обедают жители района Vĩnh Hòa. Наваристый бульон, щедрая порция мяса и домашняя атмосфера настоящего Вьетнама.',
+          mustTry: 'Классический Phở bò đặc biệt (ассорти говядины) и стакан прохладного местного напитка из центеллы (nước rau má) или свежего соевого молока — идеально в жару.'
+        },
+        {
+          id: 'oc-bai-tien',
+          name: 'Ốc Bãi Tiên (Сифуд-спот №1 на севере)',
+          vietName: '144 Phạm Văn Đồng, Vĩnh Hòa, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Север · 4 мин Grab',
+          lat: 12.29435,
+          lng: 109.21255,
+          rating: '4.5',
+          distance: '1.5 км · 4 мин Grab / 18 мин пешком',
+          transport: '🚕 Grab ~4 мин (~30k VND / ~95 ₽) или прогулка вдоль моря',
+          price: '30–70k VND/блюдо · пир на двоих ~220–300k VND (~700–960 ₽)',
+          hours: '15:00 – 22:00',
+          desc: 'Легендарная нетуристическая точка с моллюсками и свежайшими морепродуктами прямо на Phạm Văn Đồng. Низкие пластиковые стульчики, местная публика и честные «вьетнамские» цены в 2–3 раза ниже ресторанов на набережной.',
+          mustTry: 'Улитки ốc hương в сливочно-яичном соусе trứng muối (макать туда хрустящий багет!) и устрицы на гриле с зелёным луком и арахисом (hàu nướng mỡ hành). Лучше заказывать всё сразу — на кухне живая очередь!'
+        },
+        {
+          id: 'banh-can-co-trang',
+          name: 'Bánh Căn Cô Trang (Блинчики на углях)',
+          vietName: '3A Tháp Bà, Vĩnh Thọ, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Тхап Ба · 5 мин Grab',
+          lat: 12.26546,
+          lng: 109.19665,
+          rating: '4.6',
+          distance: '2.2 км · 5 мин Grab',
+          transport: '🚕 Grab ~5 мин (~45k VND / ~145 ₽)',
+          price: '20–35k VND (~65–110 ₽) за порцию',
+          hours: '15:30 – 21:30',
+          desc: 'Старинное локальное местечко на улице Тхап Ба, где готовят главный специалитет Нячанга — мини-блинчики бань кан из рисовой муки в глиняных формочках прямо на раскалённых углях. Никакого глянца, только 100% аутентичный стритфуд.',
+          mustTry: 'Заказать микс с кальмаром (mực), креветкой (tôm) и перепелиным яйцом (trứng cút) — их подают с тёртым зелёным манго и фирменным кисло-сладким рыбным соусом с фрикадельками xíu mại.'
+        },
+        {
+          id: 'coffee-maker-roastery',
+          name: 'Coffee Maker Roastery (Секретная ростерия)',
+          vietName: '27 Đường Sao Biển, Vĩnh Hải, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Винь Хай · 9 мин пешком',
+          lat: 12.27793,
+          lng: 109.20084,
+          rating: '4.9',
+          distance: '730 м · 9 мин пешком',
+          transport: '🚶 Пешком 9 мин по тихим переулкам Vĩnh Hải',
+          price: '35–60k VND (~110–190 ₽)',
+          hours: '06:30 – 22:00',
+          desc: 'Настоящая жемчужина с рейтингом 4.9★, спрятанная в тихом переулке Sao Biển: собственная обжарка зерна, высокие потолки, живые тропические деревья прямо внутри зала и пруд с карпами кои. Любимое место зимовщиков и ценителей спешелти-кофе.',
+          mustTry: 'Взять воронку (pour-over) из вьетнамской арабики Далата, фирменный колд-брю или нежнейший солёный кофе — и поймать тишину в кондиционируемом зале в полуденный зной.'
+        },
+        {
+          id: 'nora-coffee',
+          name: 'Nora Coffee Roastery (Кофейня-сад)',
+          vietName: '85 Đoàn Trần Nghiệp, Vĩnh Phước, Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Хон Чонг · 4 мин Grab',
+          lat: 12.27108,
+          lng: 109.19941,
+          rating: '4.6',
+          distance: '1.5 км · 4 мин Grab / 18 мин пешком',
+          transport: '🚕 Grab ~4 мин (~30k VND / ~95 ₽) или пешком от Хон Чонг',
+          price: '25–45k VND (~80–145 ₽)',
+          hours: '06:30 – 22:00',
+          desc: 'Уютная зелёная ростерия с внутренним двориком в университетском квартале рядом с Хон Чонгом. Здесь собираются местные студенты и творческая молодёжь, пахнет свежеобжаренным кофе, а цены вдвое приятнее туристических кофеен.',
+          mustTry: 'Сливочный Cà phê muối (солёный кофе), традиционный крепкий фин со сгущёнкой или матча-латте — отлично заехать утром перед прогулкой по мысу Хон Чонг.'
+        },
+        {
+          id: 'the-busa-park',
+          name: 'The Busa Park (Вечерний бич-лаунж)',
+          vietName: '69 Phạm Văn Đồng (угол Điện Biên Phủ), Vĩnh Hải',
+          category: 'hidden',
+          zone: 'Рядом · 6 мин пешком',
+          lat: 12.28823,
+          lng: 109.20535,
+          rating: '4.4',
+          distance: '510 м · 6 мин пешком',
+          transport: '🚶 Пешком 6 мин на север вдоль набережной Phạm Văn Đồng',
+          price: 'Напитки 50–120k VND (~160–380 ₽)',
+          hours: '07:00 – 00:00',
+          desc: 'Атмосферный пляжный лаунж и кофейня под открытым небом прямо у кромки воды в 6 минутах ходьбы от отеля. Днём здесь пьют смузи в тени пальм, а после заката зажигаются гирлянды и собираются местные молодые пары под шум прибоя.',
+          mustTry: 'Прийти сюда вечером после ужина на манговый смузи или пару коктейлей — идеальная ближняя точка для чилла, когда не хочется никуда ехать в центр.'
+        },
+        {
+          id: 'cho-vinh-hai',
+          name: 'Chợ Vĩnh Hải (Настоящий местный рынок)',
+          vietName: 'Đường 2 Tháng 4 (угол Nguyễn Khuyến), Vĩnh Hải',
+          category: 'hidden',
+          zone: 'Винь Хай · 14 мин пешком',
+          lat: 12.27879,
+          lng: 109.19408,
+          rating: '4.1',
+          distance: '1.2 км · 14 мин пешком / 3 мин Grab',
+          transport: '🚶 Пешком 14 мин или 🚕 Grab ~3 мин (~25k VND / ~80 ₽)',
+          price: 'Фрукты 25–60k VND/кг · стритфуд 15–30k VND (~50–95 ₽)',
+          hours: '05:00 – 18:00 (пик жизни 06:30–10:30)',
+          desc: 'Главный нетуристический рынок северного Нячанга — гораздо дешевле, душевнее и свежее разрекламированного рынка Дам. Приходите утром вдвоём за настоящим вьетнамским колоритом, горами спелых фруктов и копеечным фуд-кортом внутри.',
+          mustTry: 'Купить манго cát, мангустины, рамбутаны или маракуйю, а на фуд-корте внутри рынка попробовать местный суп bún cá sứa (с рыбой и хрустящей медузой) и холодный десерт chè за 15k VND.'
+        },
+        {
+          id: 'cho-ba-lang',
+          name: 'Утренний квартал и мини-рынок Ba Làng',
+          vietName: 'Đầu đường Điện Biên Phủ, khu Ba Làng, Vĩnh Hòa',
+          category: 'hidden',
+          zone: 'Рядом · 6 мин пешком',
+          lat: 12.28838,
+          lng: 109.20380,
+          rating: '4.4',
+          distance: '490 м · 6 мин пешком',
+          transport: '🚶 Пешком 6 мин от отеля (в сторону Điện Biên Phủ)',
+          price: 'Бань ми 15–25k VND · фреш 10–20k VND (~35–80 ₽)',
+          hours: '05:30 – 11:00 (утренний рынок) · кафе весь день',
+          desc: 'Живой утренний пятачок прямо в вашем квартале Ба Ланг, где просыпается местный Нячанг. Уличные лотки с горячими хрустящими багетами bánh mì, нарезанным спелым манго, соком сахарного тростника и супами на завтрак.',
+          mustTry: 'Забежать утром по пути на пляж за хрустящим Bánh mì ốp la / thập cẩm (с яйцом, паштетом и зеленью за ~20k VND) и ледяным соком тростника с кумкватом (nước mía — 10k VND!).'
+        },
+        {
+          id: 'nui-co-tien',
+          name: 'Тропа на гору Ко Тьен (Núi Cô Tiên)',
+          vietName: 'Đường Ngô Văn Sở, Vĩnh Hòa (старт тропы)',
+          category: 'hidden',
+          zone: 'Винь Хоа · 15 мин пешком',
+          lat: 12.29414,
+          lng: 109.20755,
+          rating: '4.8',
+          distance: '1.2 км · 15 мин пешком / 3 мин Grab',
+          transport: '🚶 Пешком 15 мин или 🚕 Grab ~3 мин (~25k VND) до Ngô Văn Sở',
+          price: 'Бесплатно (парковка байка у местных ~5k VND)',
+          hours: 'Круглосуточно (лучше 05:30–07:30 или 16:00–18:00)',
+          desc: 'Лучший локальный мини-трек Нячанга начинается буквально за вашим отелем! Подъём до первой смотровой вершины (~300 м) занимает 35–45 минут в спокойном темпе и открывает захватывающую 360° панораму на весь залив, острова и вечерние огни города.',
+          mustTry: 'Выйти в 16:00 в кроссовках с 1 л воды на двоих, встретить золотой закат на хребте и спуститься с фонариком на телефоне — эмоции круче любых платных смотровых!'
+        },
+        {
+          id: 'deo-luong-son',
+          name: 'Смотровая перевала Лыонг Шон (Đèo Lương Sơn)',
+          vietName: 'Đường Phạm Văn Đồng (Đèo Lương Sơn), Bắc Nha Trang',
+          category: 'hidden',
+          zone: 'Север · 7 мин Grab',
+          lat: 12.30253,
+          lng: 109.23340,
+          rating: '4.7',
+          distance: '3.8 км · 7 мин Grab / байк',
+          transport: '🚕 Grab ~7 мин (~65k VND / ~210 ₽) или на байке на север',
+          price: 'Бесплатно · кокос / кофе на обочине ~20–30k VND (~65–95 ₽)',
+          hours: 'Круглосуточно (идеально 16:30–18:00)',
+          desc: 'Живописнейший прибрежный серпантин сразу за Ana Marina, где зелёные скалы обрываются прямо в бирюзовую бухту. Сюда почти не довозят пакетных туристов — зато местные обожают встречать здесь закат и ловить свежий бриз с высоты.',
+          mustTry: 'Остановиться на видовом кармане с видом на острова, взять по свежему кокосу в придорожном киоске и сделать киношные фото на фоне изгибающейся трассы над океаном.'
+        },
+        {
+          id: 'xing-spa',
+          name: 'Xing Spa (Тайваньский массаж и Head Spa)',
+          vietName: '3 Bắc Sơn, Vĩnh Hải (есть филиал OC2B Mường Thanh)',
+          category: 'hidden',
+          zone: 'Винь Хай · 8 мин пешком',
+          lat: 12.27855,
+          lng: 109.20235,
+          rating: '4.7',
+          distance: '610 м · 8 мин пешком',
+          transport: '🚶 Пешком 8 мин от отеля (начало ул. Bắc Sơn)',
+          price: 'Head Spa / массаж 180–350k VND (~580–1 120 ₽)',
+          hours: '08:00 – 00:00 (работает до полуночи!)',
+          desc: 'Проверенный локальный салон (4.7★, 460+ отзывов) прямо рядом с отелем, который обожают зимовщики. Главная фишка — травяной вьетнамо-тайваньский Head Spa (Gội đầu dưỡng sinh) и качественный недорогой массаж стоп и спины хоть в 10 вечера.',
+          mustTry: 'Записаться вдвоём на комбо «Head Spa + массаж шеи, плеч и стоп» (60–75 мин) после прогулки по горе Ко Тьен или долгого дня на ногах — перезагрузка гарантирована!'
         }
       ];
 
@@ -1746,8 +1945,22 @@
 
       function updateCounters(animate) {
         const total = PLACES.length;
-        const done = visitedSet.size;
+        const validIds = new Set(PLACES.map((p) => p.id));
+        let done = 0;
+        visitedSet.forEach((id) => {
+          if (validIds.has(id)) done++;
+        });
         document.getElementById('visitedCounter').textContent = `${done} / ${total}`;
+
+        const allEl = document.getElementById('cnt-all');
+        if (allEl) allEl.textContent = String(total);
+        Object.keys(CATEGORIES).forEach((catKey) => {
+          const el = document.getElementById(`cnt-${catKey}`);
+          if (el) {
+            el.textContent = String(PLACES.filter((p) => p.category === catKey).length);
+          }
+        });
+
         if (animate) {
           const pill = document.getElementById('progressBtn');
           pill.classList.remove('bump');
@@ -2150,7 +2363,7 @@
       // Start centered nicely on North Nha Trang around King Town Grand, Hon Chong, Po Nagar, and Ana Marina
       const initialFocus = L.latLngBounds([
         [12.263, 109.174],
-        [12.301, 109.237]
+        [12.305, 109.237]
       ]);
       map.fitBounds(initialFocus, {
         paddingTopLeft: [24, 128],
